@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cookie Checker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.css" />
+  <style>
+    :root {
+      --bg-canvas: #f0f7ff;
+      --bg-panel: #ffffff;
+      --bg-soft: #e6f2ff;
+      --ink: #0f172a;
+      --blue-main: #2563eb;
+      --blue-dark: #1d4ed8;
+      --blue-light: #dbeafe;
+      --green: #16a34a;
+      --red: #dc2626;
+      --yellow: #eab308;
+      --shadow-hard: 5px 5px 0px #0f172a;
+      --shadow-hard-sm: 3px 3px 0px #0f172a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--ink);
+      padding: 16px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+    /* Lenis */
+    html.lenis, html.lenis body { height: auto; }
+    .lenis.lenis-smooth { scroll-behavior: auto !important; }
+
+    /* Card */
+    .card {
+      background: var(--bg-panel);
+      border: 3px solid var(--ink);
+      box-shadow: var(--shadow-hard);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .stripe {
+      background-color: var(--blue-dark);
+      color: #fff;
+      border-bottom: 3px solid var(--ink);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .badge {
+      display: inline-flex;
+      background: var(--blue-light);
+      color: var(--blue-dark);
+      border: 2px solid var(--ink);
+      box-shadow: 2px 2px 0px var(--ink);
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 2px;
+    }
+    .btn {
+      background: #fff;
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      box-shadow: var(--shadow-hard-sm);
+      border-radius: 2px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 8px 14px;
+      font-size: 12px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn:hover { background: var(--blue-light); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+    .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+    .btn::after {
+      content: ""; position: absolute; inset: 0; background: radial-gradient(circle, rgba(37,99,235,0.25), transparent 60%);
+      opacity: 0; transition: opacity 0.3s; pointer-events: none;
+    }
+    .btn:hover::after { opacity: 1; }
+    .btn.primary { background: var(--blue-dark); color: #fff; }
+    .btn.primary:hover { background: #1e40af; }
+    .btn.danger { background: var(--red); color: #fff; }
+    .btn.success { background: var(--green); color: #fff; }
+    .btn.sm { padding: 4px 10px; font-size: 11px; box-shadow: 2px 2px 0 var(--ink); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+    .input, .select, textarea {
+      width: 100%;
+      background: #fff;
+      border: 2px solid var(--ink);
+      box-shadow: 2px 2px 0px var(--ink);
+      border-radius: 2px;
+      padding: 9px 12px;
+      font-size: 12px;
+      color: var(--ink);
+      font-family: 'JetBrains Mono', monospace;
+      transition: border-color 0.2s;
+    }
+    .input:focus, .select:focus, textarea:focus {
+      outline: none; border-color: var(--blue-main); box-shadow: 2px 2px 0 var(--blue-main);
+    }
+    textarea { min-height: 160px; resize: vertical; line-height: 1.5; }
+
+    .label { font-size: 11px; font-weight: 800; text-transform: uppercase; margin-bottom: 6px; display: block; letter-spacing: 0.04em; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .stat {
+      background: var(--bg-soft);
+      border: 2px solid var(--ink);
+      box-shadow: var(--shadow-hard-sm);
+      padding: 10px 12px;
+      border-radius: 2px;
+    }
+    .stat-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; color: #475569; }
+    .stat-val { font-size: 18px; font-weight: 800; color: var(--blue-dark); margin-top: 2px; word-break: break-word; }
+
+    .result-item {
+      background: #fff;
+      border: 2.5px solid #0f172a;
+      box-shadow: 4px 4px 0 #0f172a;
+      border-radius: 2px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .result-item:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #0f172a; }
+    .line { font-size: 12px; line-height: 1.5; word-break: break-word; }
+    .lbl { font-weight: 800; color: var(--blue-dark); }
+
+    .pill { display: inline-block; padding: 2px 8px; border: 2px solid var(--ink); font-size: 10px; font-weight: 800; text-transform: uppercase; border-radius: 2px; margin-right: 4px; }
+    .pill.ok { background: #bbf7d0; }
+    .pill.bad { background: #fecaca; }
+    .pill.blue { background: var(--blue-light); }
+
+    .skeleton {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 2px;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .skeleton-line { height: 12px; margin: 4px 0; }
+    .skeleton-line.w60 { width: 60%; }
+    .skeleton-line.w80 { width: 80%; }
+    .skeleton-line.w40 { width: 40%; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 9999;
+      background: var(--ink); color: #fff; padding: 12px 18px;
+      border: 2px solid #fff; box-shadow: var(--shadow-hard);
+      font-weight: 700; font-size: 13px; border-radius: 2px;
+      transform: translateY(120%); transition: transform 0.3s ease;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .toast.show { transform: translateY(0); }
+    .toast.ok { background: var(--green); }
+    .toast.err { background: var(--red); }
+
+    .avatar { width: 56px; height: 56px; border: 2px solid #0f172a; box-shadow: 2px 2px 0 #0f172a; object-fit: cover; background: var(--bg-soft); border-radius: 2px; }
+    .acct-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+
+    /* PERBAIKAN: Container Spend */
+    .spend-container { display: none; }
+    .spend-container.show { display: block; animation: fadeIn 0.3s ease; }
+    
+    .spend-block { border: 2px dashed var(--blue-main); background: #f8fbff; padding: 10px; border-radius: 2px; margin-top: 8px; }
+    .spend-block .game-name { font-weight: 800; color: var(--blue-dark); font-size: 13px; }
+    .spend-block .spend-item { font-size: 11px; padding-left: 10px; border-left: 3px solid var(--blue-light); margin-top: 3px; }
+
+    .playtime-block { border: 2px dashed var(--green); background: #f0fdf4; padding: 10px; border-radius: 2px; margin-top: 4px; }
+    .playtime-block .game-name { font-weight: 800; color: #15803d; font-size: 13px; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .progress { width: 100%; height: 14px; border: 2px solid var(--ink); background: var(--bg-soft); border-radius: 2px; overflow: hidden; }
+    .progress-bar { height: 100%; background: var(--blue-dark); width: 0%; transition: width 0.3s ease; }
+
+    .section-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--blue-dark); margin-top: 8px; }
+    .muted { color: #64748b; font-size: 11px; }
+    .kbd { background: var(--ink); color: #fff; padding: 2px 6px; border-radius: 2px; font-size: 10px; font-weight: 700; }
+
+    .gsap-fade { opacity: 0; transform: translateY(30px); }
+    .history-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #cbd5e1; padding: 8px 0; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card gsap-fade">
+      <div class="stripe">
+        <div>
+          <h1 style="margin:2px 0 0;font-size:18px;font-weight:800;text-transform:uppercase;">Cookie Checker <span style="color:#fde047;">Lengkap</span></h1>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge">BLUE EDITION</span>
+        </div>
+      </div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:14px;" class="mono">
+        <div>
+          <label class="label" for="keyInput">Key Akses (admin123)</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="keyInput" class="input" style="flex:1;min-width:180px;" placeholder="Masukkan key..." />
+            <button id="loginBtn" class="btn primary">Login</button>
+          </div>
+          <div id="keyInfo" class="muted" style="margin-top:6px;">Key belum diverifikasi.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card gsap-fade">
+      <div class="stripe" style="background:#1e293b;">
+        <h2 style="font-size:14px;font-weight:800;text-transform:uppercase;">Input Cookie</h2>
+        <span class="badge" id="modeBadge">FAST</span>
+      </div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:14px;" class="mono">
+        <div class="grid-2">
+          <div>
+            <label class="label" for="modeSelect">Mode Checker</label>
+            <select id="modeSelect" class="select">
+              <option value="fast">Cepat (Robux, Pending, RAP)</option>
+              <option value="full">Lengkap (Spend, Playtime, 2FA)</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="webhookInput">Discord Webhook (opsional)</label>
+            <input id="webhookInput" class="input" placeholder="https://discord.com/api/webhooks/..." />
+          </div>
+        </div>
+        <div>
+          <label class="label" for="cookiesInput">Daftar Cookie (satu per baris)</label>
+          <textarea id="cookiesInput" placeholder="user:pass:cookie&#10;atau&#10;user:pass:_|WARNING:-DO-NOT-SHARE..."></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="startBtn" class="btn primary">Mulai Check</button>
+          <button id="stopBtn" class="btn danger" disabled>Stop</button>
+          <button id="copyValidBtn" class="btn success" disabled>Salin Data Valid</button>
+          <button id="historyBtn" class="btn">Riwayat Checker</button>
+        </div>
+        <div id="progressBox" style="display:none;">
+          <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+          <div class="muted" style="margin-top:4px;" id="progressText">0 / 0</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="historyPanel" class="card gsap-fade" style="display:none;">
+      <div class="stripe" style="background:#475569;">
+        <h2 style="font-size:14px;font-weight:800;text-transform:uppercase;">Riwayat Checker</h2>
+        <button id="closeHistoryBtn" class="btn sm">Tutup</button>
+      </div>
+      <div style="padding:16px;" class="mono" id="historyList">
+        <!-- History items rendered here -->
+      </div>
+    </div>
+
+    <div class="card gsap-fade">
+      <div class="stripe">
+        <h2 style="font-size:14px;font-weight:800;text-transform:uppercase;">Hasil Checker</h2>
+        <span class="badge" id="resultBadge">0 VALID</span>
+      </div>
+      <div style="padding:16px;" class="mono">
+        <div class="stat-grid" style="margin-bottom:14px;">
+          <div class="stat"><div class="stat-lbl">Total Robux</div><div class="stat-val" id="totalRobux">0</div></div>
+          <div class="stat"><div class="stat-lbl">Total Pending</div><div class="stat-val" id="totalPending">0</div></div>
+          <div class="stat"><div class="stat-lbl">Total RAP</div><div class="stat-val" id="totalRap">0</div></div>
+          <div class="stat"><div class="stat-lbl">Total Spend</div><div class="stat-val" id="totalSpend">0</div></div>
+        </div>
+        
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+          <button onclick="downloadKr('-1kr')" class="btn sm">Unduh File -1kr</button>
+          <button onclick="downloadKr('1kr+')" class="btn sm">Unduh File 1kr+</button>
+          <button onclick="downloadKr('10kr+')" class="btn sm">Unduh File 10kr+</button>
+        </div>
+        
+        <div id="resultStack" style="display:flex;flex-direction:column;gap:14px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/motion@10.18.0/dist/motion.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+  <script>
+    // ---------- Lenis smooth scroll ----------
+    const lenis = new Lenis({ duration: 1.1, smoothWheel: true });
+    function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+    requestAnimationFrame(raf);
+
+    // ---------- GSAP ----------
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.utils.toArray('.gsap-fade').forEach((el, i) => {
+      gsap.to(el, {
+        opacity: 1, y: 0, duration: 0.7, delay: i * 0.1, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 90%' }
+      });
+    });
+
+    function pulse(el) {
+      if (!el || !window.Motion) return;
+      Motion.animate(el, { scale: [0.96, 1.04, 1] }, { duration: 0.35, easing: 'ease-out' });
+    }
+
+    // ---------- Toast ----------
+    let toastTimer;
+    function toast(msg, type) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast show ' + (type || '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.className = 'toast ' + (type || ''); }, 2800);
+    }
+
+    let sessionKey = '';
+    let currentTaskId = '';
+    let pollTimer = null;
+    let allResults = [];
+
+    const $ = (id) => document.getElementById(id);
+
+    async function loginKey() {
+      const key = $('keyInput').value.trim();
+      if (!key) { toast('Masukkan key.', 'err'); return; }
+      try {
+        const r = await fetch('/api/login-key', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key }),
+        });
+        const d = await r.json();
+        if (d.status === 'success') {
+          sessionKey = d.key;
+          $('keyInfo').innerHTML = `<span style="color:#16a34a;font-weight:800;">Key valid</span> (${d.key_info.source})`;
+          toast('Login berhasil!', 'ok');
+          pulse($('keyInfo'));
+          localStorage.setItem('checker_key', key);
+        } else {
+          $('keyInfo').textContent = d.message || 'Key tidak valid.';
+          toast(d.message || 'Key tidak valid.', 'err');
+        }
+      } catch (e) {
+        toast('Gagal terhubung ke server.', 'err');
+      }
+    }
+
+    $('loginBtn').addEventListener('click', loginKey);
+    $('keyInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') loginKey(); });
+
+    const savedKey = localStorage.getItem('checker_key');
+    if (savedKey) { $('keyInput').value = savedKey; loginKey(); }
+
+    $('modeSelect').addEventListener('change', () => {
+      const mode = $('modeSelect').value;
+      $('modeBadge').textContent = mode.toUpperCase();
+    });
+
+    function fmt(n) { return Number(n || 0).toLocaleString('id-ID'); }
+    
+    function downloadKr(type) {
+      window.location.href = `/api/download-kr?type=${encodeURIComponent(type)}`;
+      toast(`Mengunduh file ${type}...`, 'ok');
+    }
+
+    async function startCheck() {
+      if (!sessionKey) { toast('Login key dulu.', 'err'); return; }
+      const raw = $('cookiesInput').value.trim();
+      if (!raw) { toast('Isi daftar cookie.', 'err'); return; }
+      const lines = raw.split('\n').map(s => s.trim()).filter(Boolean);
+      if (!lines.length) { toast('Tidak ada cookie valid.', 'err'); return; }
+
+      const mode = $('modeSelect').value;
+      const webhookUrl = $('webhookInput').value.trim();
+
+      allResults = [];
+      $('resultStack').innerHTML = renderSkeletons(Math.min(lines.length, 3));
+      $('progressBox').style.display = 'block';
+      $('progressBar').style.width = '0%';
+      $('progressText').textContent = `0 / ${lines.length}`;
+      $('startBtn').disabled = true;
+      $('stopBtn').disabled = false;
+      $('copyValidBtn').disabled = true;
+
+      try {
+        const r = await fetch('/api/start-task', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session-Key': sessionKey },
+          body: JSON.stringify({ key: sessionKey, lines, webhookUrl, mode }),
+        });
+        const d = await r.json();
+        if (d.status !== 'success') { toast(d.message || 'Gagal memulai.', 'err'); resetButtons(); return; }
+        currentTaskId = d.task_id;
+        pollTask();
+      } catch (e) {
+        toast('Gagal terhubung ke server.', 'err');
+        resetButtons();
+      }
+    }
+
+    function resetButtons() {
+      $('startBtn').disabled = false;
+      $('stopBtn').disabled = true;
+    }
+
+    function pollTask() {
+      if (!currentTaskId) return;
+      pollTimer = setInterval(async () => {
+        try {
+          const r = await fetch(`/api/task-status?task_id=${encodeURIComponent(currentTaskId)}`);
+          if (!r.ok) { clearInterval(pollTimer); resetButtons(); return; }
+          const d = await r.json();
+          if (!d || d.status === 'not_found') { clearInterval(pollTimer); resetButtons(); return; }
+
+          const total = d.total || 0;
+          const done = d.current_index || 0;
+          const pct = total > 0 ? Math.min(100, Math.round(done / total * 100)) : 0;
+          $('progressBar').style.width = pct + '%';
+          $('progressText').textContent = `${done} / ${total} (${pct}%)`;
+
+          allResults = d.results || [];
+          renderResults(allResults);
+
+          if (!d.running) {
+            clearInterval(pollTimer);
+            resetButtons();
+            const valid = allResults.filter(x => x.valid).length;
+            toast(`Selesai! ${valid} valid dari ${total}.`, 'ok');
+            pulse($('resultBadge'));
+          }
+        } catch (e) {
+          clearInterval(pollTimer);
+          resetButtons();
+        }
+      }, 1000);
+    }
+
+    async function stopTask() {
+      if (!currentTaskId) return;
+      try {
+        await fetch('/api/stop-task', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session-Key': sessionKey },
+          body: JSON.stringify({ task_id: currentTaskId }),
+        });
+        toast('Menghentikan...', '');
+      } catch (e) {}
+    }
+
+    function copyValid() {
+      const valid = allResults.filter(x => x.valid);
+      if (!valid.length) { toast('Tidak ada data valid.', 'err'); return; }
+      const text = valid.map(x => `${x.username}:${x.cred_password}:${x.cookie}`).join('\n');
+      navigator.clipboard.writeText(text).then(() => toast(`${valid.length} data valid tersalin!`, 'ok'));
+    }
+
+    // ---------- Riwayat Checker ----------
+    async function showHistory() {
+      try {
+        const r = await fetch('/api/history');
+        const d = await r.json();
+        if (d.status !== 'ok') return;
+        
+        const list = $('historyList');
+        if (!d.history.length) {
+          list.innerHTML = '<div class="muted">Belum ada riwayat check.</div>';
+        } else {
+          list.innerHTML = d.history.map((h, i) => `
+            <div class="history-item">
+              <div>
+                <div style="font-weight:800;color:var(--blue-dark);">${h.time} - Mode: ${h.mode.toUpperCase()}</div>
+                <div class="muted">${h.results.length} akun valid</div>
+              </div>
+              <button class="btn sm" onclick="loadHistory(${i})">Muat</button>
+            </div>
+          `).join('');
+        }
+        $('historyPanel').style.display = 'block';
+        pulse($('historyPanel'));
+      } catch (e) {
+        toast('Gagal memuat riwayat.', 'err');
+      }
+    }
+
+    window.loadHistory = function(index) {
+      fetch('/api/history').then(r => r.json()).then(d => {
+        if (d.history && d.history[index]) {
+          allResults = d.history[index].results;
+          renderResults(allResults);
+          toast('Riwayat berhasil dimuat!', 'ok');
+          $('historyPanel').style.display = 'none';
+        }
+      });
+    }
+
+    $('historyBtn').addEventListener('click', showHistory);
+    $('closeHistoryBtn').addEventListener('click', () => { $('historyPanel').style.display = 'none'; });
+
+    function renderSkeletons(n) {
+      return Array.from({ length: n }).map(() => `
+        <div class="result-item">
+          <div class="skeleton skeleton-line w40"></div>
+          <div class="skeleton skeleton-line w80"></div>
+          <div class="skeleton skeleton-line w60"></div>
+          <div class="skeleton skeleton-line w60"></div>
+        </div>
+      `).join('');
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    // Toggle Spend (Expand/Collapse)
+    window.toggleSpend = function(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('show');
+    }
+
+    function renderResults(results) {
+      const validResults = results.filter(x => x.valid);
+      $('resultBadge').textContent = `${validResults.length} VALID`;
+
+      const sumRobux = validResults.reduce((a, b) => a + Number(b.robux || 0), 0);
+      const sumPending = validResults.reduce((a, b) => a + Number(b.pending_robux || 0), 0);
+      const sumRap = validResults.reduce((a, b) => a + Number(b.total_rap || 0), 0);
+      const sumSpend = validResults.reduce((a, b) => a + Number(b.game_spend || 0), 0);
+
+      $('totalRobux').textContent = fmt(sumRobux);
+      $('totalPending').textContent = fmt(sumPending);
+      $('totalRap').textContent = fmt(sumRap);
+      $('totalSpend').textContent = fmt(sumSpend);
+      $('copyValidBtn').disabled = validResults.length === 0;
+
+      const stack = $('resultStack');
+      if (!results.length) { stack.innerHTML = '<div class="muted">Belum ada hasil.</div>'; return; }
+
+      stack.innerHTML = results.map((acc, idx) => {
+        if (!acc.valid) {
+          return `<div class="result-item">
+            <div class="line"><span class="pill bad">INVALID</span> <span class="lbl">Baris #${idx + 1}</span></div>
+            <div class="line muted">Cookie tidak valid atau expired.</div>
+          </div>`;
+        }
+        const av = acc.avatar_url || 'https://www.roblox.com/Thumbs/Avatar.ashx?x=150&y=150&userId=1';
+        const uid = acc.user_id || '1';
+        
+        // ID Unik untuk tombol spend
+        const spendId = `spend-${idx}-${acc.user_id}`;
+
+        // Spend HTML (Nama Game, Item, Robux)
+        const spendHtml = (acc.game_spends || []).map(g => `
+          <div class="spend-block">
+            <div class="game-name">🎮 ${esc(g.game_name)} — ${fmt(g.robux)} Robux</div>
+            ${(g.items || []).map(it => `<div class="spend-item">• ${esc(it.item_name)}: <strong>${fmt(it.robux)} Robux</strong></div>`).join('')}
+          </div>
+        `).join('');
+
+        // Playtime HTML (Nama Map & Waktu)
+        const playtimeHtml = (acc.game_playtimes || []).map(g => `
+          <div class="playtime-block">
+            <div class="game-name">⏱️ ${esc(g.game_name)}</div>
+            <div class="spend-item">${esc(g.playtime_text)}</div>
+          </div>
+        `).join('');
+
+        return `<div class="result-item">
+          <div class="acct-head">
+            <div style="flex:1;min-width:0;">
+              <div class="line" style="font-weight:800;color:#1d4ed8;font-size:14px;">#${idx + 1} — ${esc(acc.username)}</div>
+              <div class="line"><span class="pill ok">VALID</span> <span class="pill blue">${esc(acc.mode || 'fast')}</span></div>
+            </div>
+            <img class="avatar" src="${esc(av)}" alt="${esc(acc.username)}" onerror="this.src='https://www.roblox.com/Thumbs/Avatar.ashx?x=150&y=150&userId=${esc(uid)}'" />
+          </div>
+          <div class="line"><span class="lbl">Password:</span> ${esc(acc.cred_password)}</div>
+          <div class="line"><span class="lbl">Cookie:</span> <span style="word-break:break-all;color:#475569;">${esc(acc.cookie).slice(0, 80)}...</span></div>
+          <div class="line"><span class="lbl">Robux:</span> <strong style="color:#16a34a;">${fmt(acc.robux)}</strong></div>
+          <div class="line"><span class="lbl">Pending:</span> <strong style="color:#eab308;">${fmt(acc.pending_robux)}</strong></div>
+          <div class="line"><span class="lbl">RAP:</span> <strong style="color:#1d4ed8;">${fmt(acc.total_rap)}</strong></div>
+          
+          ${acc.mode === 'full' ? `
+            <div class="line"><span class="lbl">Spend:</span> <strong style="color:#dc2626;">${fmt(acc.game_spend)}</strong> <button class="btn sm" onclick="toggleSpend('${spendId}')" style="margin-left:8px;">Spend</button></div>
+            <div class="line"><span class="lbl">2FA:</span> ${esc(acc.two_fa_status)} (${esc(acc.twofa_type)})</div>
+            ${acc.playtime_summary ? `<div class="line"><span class="lbl">Total Playtime:</span> ${esc(acc.total_playtime_text || '-')}</div>` : ''}
+            
+            <div id="${spendId}" class="spend-container">
+              ${spendHtml ? `<div class="section-title" style="margin-top:10px;">Spend per Game & Item</div>${spendHtml}` : ''}
+            </div>
+            
+            ${playtimeHtml ? `<div class="section-title">Playtime per Map</div>${playtimeHtml}` : ''}
+          ` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    $('startBtn').addEventListener('click', startCheck);
+    $('stopBtn').addEventListener('click', stopTask);
+    $('copyValidBtn').addEventListener('click', copyValid);
+  </script>
+</body>
+</html>
